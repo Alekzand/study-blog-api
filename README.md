@@ -10,11 +10,13 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install poetry
 .\.venv\Scripts\python.exe -m poetry install
 Copy-Item .env.example .env
+docker compose up -d --wait
+.\.venv\Scripts\python.exe src/manage.py migrate
 .\.venv\Scripts\python.exe src/manage.py check
 .\.venv\Scripts\python.exe src/manage.py runserver
 ```
 
-Сейчас настроена временная SQLite; PostgreSQL подключим следующим блоком.
+PostgreSQL запускается в Docker, данные хранятся в отдельном томе.
 Регистрационное письмо через очередь пока не подключено.
 
 ## Аутентификация
@@ -25,7 +27,7 @@ Copy-Item .env.example .env
 (username, password), `GET /api/auth/me/` и `POST /api/auth/logout/`.
 Для локального HTTP установите `DJANGO_COOKIE_SECURE=false` в `.env`.
 JWT хранится в HttpOnly cookie один час; выход удаляет cookie в браузере.
-Чтобы проверить через локальную SQLite, выполните `python src/manage.py migrate`.
+Для запуска базы выполните `docker compose up -d --wait`, затем примените миграции.
 
 ## Проверки
 

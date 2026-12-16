@@ -15,6 +15,11 @@ class Environment(BaseSettings):
     django_debug: bool = False
     django_cookie_secure: bool = True
     django_allowed_hosts: list[str] = ["localhost", "127.0.0.1"]
+    postgres_db: str = "blog"
+    postgres_user: str = "blog"
+    postgres_password: SecretStr
+    postgres_host: str = "127.0.0.1"
+    postgres_port: int = 55432
 
 
 env = Environment()
@@ -61,8 +66,16 @@ TEMPLATES = [
     },
 ]
 
-# Временная настройка для каркаса. PostgreSQL подключим до первых миграций.
-DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": env.postgres_db,
+        "USER": env.postgres_user,
+        "PASSWORD": env.postgres_password.get_secret_value(),
+        "HOST": env.postgres_host,
+        "PORT": env.postgres_port,
+    }
+}
 LANGUAGE_CODE = "ru-ru"
 TIME_ZONE = "UTC"
 USE_I18N = True

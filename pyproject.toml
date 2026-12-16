@@ -9,6 +9,11 @@ dependencies = [
     "djangorestframework (>=3.18.3,<4.0.0)",
     "pyjwt (>=2.15.1,<3.0.0)",
     "psycopg[binary] (>=3.2,<4)",
+    "celery (>=5.7.0,<6.0.0)",
+    "django-storages (>=1.14.6,<2.0.0)",
+    "boto3 (>=1.45.1,<2.0.0)",
+    "pillow (>=13.0.0,<14.0.0)",
+    "drf-spectacular (>=0.30.0,<0.31.0)",
 ]
 
 [tool.poetry]

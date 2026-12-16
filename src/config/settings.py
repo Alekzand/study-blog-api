@@ -20,6 +20,10 @@ class Environment(BaseSettings):
     postgres_password: SecretStr
     postgres_host: str = "127.0.0.1"
     postgres_port: int = 55432
+    rabbitmq_url: str = "amqp://guest:guest@localhost:5672//"
+    email_host: str = "localhost"
+    email_port: int = 1025
+    email_sender: str = "blog@example.com"
 
 
 env = Environment()
@@ -37,6 +41,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "accounts",
+    "blog",
+    "drf_spectacular",
 ]
 
 MIDDLEWARE = [
@@ -90,3 +96,12 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+
+# Очередь доставляет задания отдельному процессу, чтобы HTTP-запрос не ждал письмо.
+CELERY_BROKER_URL = env.rabbitmq_url
+EMAIL_HOST = env.email_host
+EMAIL_PORT = env.email_port
+DEFAULT_FROM_EMAIL = env.email_sender
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+REST_FRAMEWORK = {"DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema"}

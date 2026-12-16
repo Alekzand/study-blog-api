@@ -1,9 +1,12 @@
+from unittest.mock import patch
+
 import pytest
 from django.test import Client
 
 
 @pytest.mark.django_db
-def test_registration_login_and_cookie_authentication():
+@patch("accounts.views.send_registration_email.delay")
+def test_registration_login_and_cookie_authentication(send_email):
     client = Client(enforce_csrf_checks=True)
     assert client.post("/api/auth/register/", {}).status_code == 403
     csrf = client.get("/api/auth/csrf/").json()["csrfToken"]
@@ -15,6 +18,7 @@ def test_registration_login_and_cookie_authentication():
         **headers,
     )
     assert response.status_code == 201
+    send_email.assert_called_once_with("alex@example.com")
     assert "password" not in response.json()
     assert client.get("/api/auth/me/").status_code in (401, 403)
     response = client.post(

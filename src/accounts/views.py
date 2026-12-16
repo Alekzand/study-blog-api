@@ -1,3 +1,4 @@
+import logging
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -12,6 +13,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .serializers import RegistrationSerializer
+from .tasks import send_registration_email
+
+logger = logging.getLogger(__name__)
 
 
 class CsrfView(APIView):
@@ -29,6 +33,13 @@ class RegisterView(APIView):
         serializer = RegistrationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+        # После сохранения пользователя передаём задачу воркеру через RabbitMQ.
+        try:
+            send_registration_email.delay(serializer.validated_data["email"])
+        except Exception:
+            # Учетная запись уже сохранена: не сообщаем клиенту об ошибке регистрации.
+            # Недоставленное задание пока не восстанавливается автоматически.
+            logger.exception("Не удалось поставить письмо в очередь")
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 

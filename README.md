@@ -14,12 +14,23 @@ Copy-Item .env.example .env
 .\.venv\Scripts\python.exe src/manage.py runserver
 ```
 
-Текущий блок: окружение и каркас Django. База данных и API пока не реализованы.
-Не запускаем миграции до добавления собственной модели пользователя.
+Сейчас настроена временная SQLite; PostgreSQL подключим следующим блоком.
+Регистрационное письмо через очередь пока не подключено.
+
+## Аутентификация
+
+Получите CSRF-токен через `GET /api/auth/csrf/` и передавайте его в заголовке
+`X-CSRFToken` вместе с cookie при POST-запросах. Затем используйте
+`POST /api/auth/register/` (username, email, password), `POST /api/auth/login/`
+(username, password), `GET /api/auth/me/` и `POST /api/auth/logout/`.
+Для локального HTTP установите `DJANGO_COOKIE_SECURE=false` в `.env`.
+JWT хранится в HttpOnly cookie один час; выход удаляет cookie в браузере.
+Чтобы проверить через локальную SQLite, выполните `python src/manage.py migrate`.
 
 ## Проверки
 
 ```powershell
 .\.venv\Scripts\python.exe -m poetry run ruff check .
 .\.venv\Scripts\python.exe -m poetry run ruff format --check .
+.\.venv\Scripts\python.exe -m pytest -q
 ```

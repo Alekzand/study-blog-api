@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Проверка входа</title>
+<style>body{font:16px system-ui;max-width:680px;margin:40px auto;padding:0 20px;line-height:1.5}section{border:1px solid #ccc;border-radius:8px;padding:18px;margin:16px 0}label{display:block;margin:10px 0}input{display:block;padding:8px;width:95%;max-width:350px}button{padding:9px;margin:4px}pre{white-space:pre-wrap;background:#f2f2f2;padding:14px}</style></head>
+<body><h1>Проверка регистрации и входа</h1><p>Учебная страница для проверки API.</p>
+<section><h2>1. Регистрация</h2><form id="register"><label>Логин<input name="username" required></label><label>Почта<input name="email" type="email" required></label><label>Пароль<input name="password" type="password" required minlength="8"></label><button>Зарегистрироваться</button></form></section>
+<section><h2>2. Вход</h2><form id="login"><label>Логин<input name="username" required></label><label>Пароль<input name="password" type="password" required></label><button>Войти</button></form></section>
+<section><h2>3. Проверка доступа</h2><button id="me">Кто я?</button><button id="logout">Выйти</button><p>После выхода нажмите «Кто я?» ещё раз.</p></section>
+<h2>Ответ сервера</h2><pre id="result">Здесь появится результат.</pre>
+<script>
+const result = document.getElementById('result');
+async function send(path, data) {
+  try {
+    const csrf = await (await fetch('/api/auth/csrf/')).json();
+    const response = await fetch('/api/auth/' + path + '/', {method: data === undefined ? 'GET' : 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf.csrfToken}, body: data === undefined ? undefined : JSON.stringify(data)});
+    const text = await response.text();
+    let message = text;
+    try { message = JSON.stringify(JSON.parse(text), null, 2); } catch {}
+    result.textContent = response.ok ? 'Успешно.\n' + (message || 'Вы вышли.') : 'Доступ или запрос отклонён.\n' + message;
+  } catch { result.textContent = 'Не удалось связаться с сервером.'; }
+}
+for (const name of ['register', 'login']) document.getElementById(name).addEventListener('submit', event => {event.preventDefault(); send(name, Object.fromEntries(new FormData(event.target)));});
+document.getElementById('me').onclick = () => send('me');
+document.getElementById('logout').onclick = () => send('logout', {});
+</script></body></html>

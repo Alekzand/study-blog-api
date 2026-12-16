@@ -1,8 +1,11 @@
 from django.contrib.postgres.search import SearchQuery, SearchVector
 from django.db import transaction
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import generics, permissions
 from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
+
+from accounts.views import CSRF_HEADER
 
 from .models import Article, Category, DeletedArticle
 from .serializers import ArticleSerializer, CategorySerializer
@@ -15,6 +18,15 @@ class Pagination(PageNumberPagination):
     max_page_size = 100
 
 
+@extend_schema_view(
+    get=extend_schema(tags=["Категории"], summary="Список категорий", auth=[]),
+    post=extend_schema(
+        tags=["Категории"],
+        summary="Создать категорию",
+        auth=[{"cookieAuth": []}],
+        parameters=[CSRF_HEADER],
+    ),
+)
 class CategoryListCreate(generics.ListCreateAPIView):
     queryset = Category.objects.all().order_by("name")
     serializer_class = CategorySerializer
@@ -27,6 +39,24 @@ class CategoryListCreate(generics.ListCreateAPIView):
         ]
 
 
+@extend_schema_view(
+    get=extend_schema(
+        tags=["Статьи"],
+        summary="Список статей",
+        auth=[],
+        parameters=[
+            OpenApiParameter("search", str, description="Полнотекстовый поиск PostgreSQL"),
+            OpenApiParameter("category_id", int, description="Фильтр по номеру категории"),
+        ],
+    ),
+    post=extend_schema(
+        tags=["Статьи"],
+        summary="Создать статью",
+        auth=[{"cookieAuth": []}],
+        parameters=[CSRF_HEADER],
+        description="Загрузите изображение через multipart/form-data.",
+    ),
+)
 class ArticleListCreate(generics.ListCreateAPIView):
     serializer_class = ArticleSerializer
     pagination_class = Pagination
@@ -68,6 +98,27 @@ class IsAuthorOrReadOnly(permissions.BasePermission):
         )
 
 
+@extend_schema_view(
+    get=extend_schema(tags=["Статьи"], summary="Получить статью", auth=[]),
+    put=extend_schema(
+        tags=["Статьи"],
+        summary="Изменить статью целиком",
+        auth=[{"cookieAuth": []}],
+        parameters=[CSRF_HEADER],
+    ),
+    patch=extend_schema(
+        tags=["Статьи"],
+        summary="Изменить часть статьи",
+        auth=[{"cookieAuth": []}],
+        parameters=[CSRF_HEADER],
+    ),
+    delete=extend_schema(
+        tags=["Статьи"],
+        summary="Перенести статью в архив",
+        auth=[{"cookieAuth": []}],
+        parameters=[CSRF_HEADER],
+    ),
+)
 class ArticleDetail(generics.RetrieveUpdateDestroyAPIView):
     queryset = Article.objects.select_related("author", "category")
     serializer_class = ArticleSerializer

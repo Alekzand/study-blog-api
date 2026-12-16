@@ -7,20 +7,41 @@ from django.contrib.auth import authenticate
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .serializers import RegistrationSerializer
+from .serializers import (
+    CsrfResponseSerializer,
+    ErrorResponseSerializer,
+    LoginResponseSerializer,
+    LoginSerializer,
+    RegistrationSerializer,
+    UserResponseSerializer,
+)
 from .tasks import send_registration_email
 
 logger = logging.getLogger(__name__)
+CSRF_HEADER = OpenApiParameter(
+    name="X-CSRFToken",
+    location=OpenApiParameter.HEADER,
+    required=True,
+    type=str,
+    description="Токен из GET /api/auth/csrf/. Браузер также сохраняет CSRF cookie.",
+)
 
 
 class CsrfView(APIView):
     permission_classes = [AllowAny]
 
+    @extend_schema(
+        tags=["Аутентификация"],
+        summary="Получить CSRF-токен",
+        auth=[],
+        responses=CsrfResponseSerializer,
+    )
     def get(self, request):
         return Response({"csrfToken": get_token(request)})
 
@@ -29,6 +50,14 @@ class CsrfView(APIView):
 class RegisterView(APIView):
     permission_classes = [AllowAny]
 
+    @extend_schema(
+        tags=["Аутентификация"],
+        summary="Регистрация",
+        auth=[],
+        parameters=[CSRF_HEADER],
+        request=RegistrationSerializer,
+        responses={201: RegistrationSerializer, 400: None, 403: None},
+    )
     def post(self, request):
         serializer = RegistrationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -47,6 +76,15 @@ class RegisterView(APIView):
 class LoginView(APIView):
     permission_classes = [AllowAny]
 
+    @extend_schema(
+        tags=["Аутентификация"],
+        summary="Вход и получение cookie",
+        auth=[],
+        parameters=[CSRF_HEADER],
+        request=LoginSerializer,
+        responses={200: LoginResponseSerializer, 401: ErrorResponseSerializer, 403: None},
+        description="После входа браузер сохраняет HttpOnly cookie с JWT автоматически.",
+    )
     def post(self, request):
         user = authenticate(
             request, username=request.data.get("username"), password=request.data.get("password")
@@ -74,6 +112,14 @@ class LoginView(APIView):
 class LogoutView(APIView):
     permission_classes = [AllowAny]
 
+    @extend_schema(
+        tags=["Аутентификация"],
+        summary="Выйти",
+        auth=[],
+        parameters=[CSRF_HEADER],
+        request=None,
+        responses={204: None, 403: None},
+    )
     def post(self, request):
         response = Response(status=204)
         response.delete_cookie("access_token", samesite="Lax")
@@ -83,6 +129,12 @@ class LogoutView(APIView):
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        tags=["Аутентификация"],
+        summary="Текущий пользователь",
+        auth=[{"cookieAuth": []}],
+        responses={200: UserResponseSerializer, 403: ErrorResponseSerializer},
+    )
     def get(self, request):
         return Response(
             {"id": request.user.pk, "username": request.user.username, "email": request.user.email}

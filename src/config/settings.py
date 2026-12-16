@@ -105,3 +105,14 @@ DEFAULT_FROM_EMAIL = env.email_sender
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 REST_FRAMEWORK = {"DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema"}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "API учебного блога",
+    "DESCRIPTION": "Сначала получите CSRF-токен, затем зарегистрируйтесь и войдите. Для POST, PUT, PATCH и DELETE передавайте X-CSRFToken. После входа браузер сам отправляет cookie.",
+    "VERSION": "1.0.0",
+    "COMPONENT_SPLIT_REQUEST": True,
+    "APPEND_COMPONENTS": {
+        "securitySchemes": {
+            "cookieAuth": {"type": "apiKey", "in": "cookie", "name": "access_token"}
+        }
+    },
+}
